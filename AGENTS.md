@@ -21,6 +21,7 @@ pnpm check
 pnpm test
 pnpm test:coverage
 pnpm test:smoke
+pnpm test:packed
 pnpm pack:dry
 ```
 
@@ -28,6 +29,6 @@ For publication changes, inspect each package's packed manifest and file list, t
 
 ## Context pointers
 
-- Read `docs/MONOREPO-RESEARCH.md` for the cited monorepo, TypeScript 7, publication, and CI research.
+- Read `docs/NODE-AND-RELEASE-RESEARCH.md` for Node upgrade, release, and CI research. `docs/` is local and not in git, so the file can be absent from a fresh clone.
 - Read the package-local `AGENTS.md` and `README.md` before changing package behavior.
 - Read `CONTEXT.md` in `packages/pi-ax` before changing ax semantics.
