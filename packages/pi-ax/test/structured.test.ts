@@ -105,6 +105,49 @@ describe("ax structured output", () => {
     });
   });
 
+  it("redacts credentials in object keys without dropping colliding entries", async () => {
+    const rows = [
+      { "/a?token=FAKE_ONE": 1, "/a?token=FAKE_TWO": 2, "/a?token=[redacted] (2)": 3, plain: 4 },
+    ];
+    const result = await executeAx(
+      execReturning(() => ({ stdout: JSON.stringify(rows) })),
+      { source, operation: "table", selector: "table", json: true },
+      context,
+    );
+    expect(JSON.stringify(result.structuredContent)).not.toContain("FAKE_");
+    const [row] = result.structuredContent.data as Array<Record<string, number>>;
+    expect(Object.values(row!).sort((a, b) => a - b)).toEqual([1, 2, 3, 4]);
+    expect(row).toMatchObject({ "/a?token=[redacted]": 1, "/a?token=[redacted] (2)": 2, plain: 4 });
+  });
+
+  it("omits parsed data over the limit even when redaction shortens the text", async () => {
+    // Redacting this header removes the rest of the line from the text, but not from parsed data.
+    const stdout = JSON.stringify({
+      note: "authorization: x",
+      body: "y".repeat(2 * MAX_STRUCTURED_CONTENT_BYTES),
+    });
+    const result = await executeAx(
+      execReturning(() => ({ stdout })),
+      { source, operation: "fetch", all: true },
+      context,
+    );
+    expect(result.structuredContent).not.toHaveProperty("data");
+    expect(result.structuredContent).toMatchObject({ truncated: false, dataOmitted: true });
+  });
+
+  it("omits parsed data that grows past the limit when sanitized", async () => {
+    // Each 3-byte control becomes 8 bytes, so 450 KB of input passes 1 MiB only after sanitizing.
+    const stdout = JSON.stringify({ note: "authorization: x", text: "\u202E".repeat(150_000) });
+    expect(Buffer.byteLength(stdout)).toBeLessThan(MAX_STRUCTURED_CONTENT_BYTES);
+    const result = await executeAx(
+      execReturning(() => ({ stdout })),
+      { source, operation: "fetch", all: true },
+      context,
+    );
+    expect(result.structuredContent).not.toHaveProperty("data");
+    expect(result.structuredContent).toMatchObject({ truncated: false, dataOmitted: true });
+  });
+
   it("gives scripts the complete output when the model preview is clipped", async () => {
     const stdout = "line of text\n".repeat(5_000);
     const result = await executeAx(

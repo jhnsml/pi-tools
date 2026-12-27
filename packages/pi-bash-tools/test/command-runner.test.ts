@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -43,6 +44,42 @@ function savedOutput(path: string | undefined) {
 }
 
 describe("command runner", () => {
+  it.skipIf(process.platform === "win32")(
+    "does not wait on a named pipe when it checks for changes",
+    { timeout: 3_000 },
+    async () => {
+      const path = join(outputDirectory, "pipe");
+      execFileSync("mkfifo", [path]);
+      const exec = vi.fn<ExtensionAPI["exec"]>().mockResolvedValue(result(""));
+      const output = await runCommand({ exec }, "sd", [], {
+        ...options,
+        mutationPath: path,
+        emptyOutput: "changed",
+        unchangedOutput: "unchanged",
+        unverifiedOutput: "unverified",
+      });
+      expect(output.content).toEqual([{ type: "text", text: "unverified" }]);
+    },
+  );
+
+  it("stops checking for changes at the timeout and still reports the finished command", async () => {
+    const path = join(outputDirectory, "slow.txt");
+    writeFileSync(path, "content");
+    const exec = vi.fn<ExtensionAPI["exec"]>().mockImplementation(async () => {
+      await new Promise((done) => setTimeout(done, 60));
+      return result("");
+    });
+    const output = await runCommand({ exec }, "sd", [], {
+      ...options,
+      timeout: 30,
+      mutationPath: path,
+      emptyOutput: "changed",
+      unchangedOutput: "unchanged",
+      unverifiedOutput: "unverified",
+    });
+    expect(output.content).toEqual([{ type: "text", text: "unverified" }]);
+  });
+
   it("reports output past Pi's capture limit instead of a timeout", async () => {
     const exec = vi
       .fn<ExtensionAPI["exec"]>()

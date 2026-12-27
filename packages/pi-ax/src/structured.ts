@@ -35,6 +35,9 @@ const itemSchema = Type.Object({
       description: "Untrusted parsed output of fetch, json, and jsonEnvelope requests.",
     }),
   ),
+  dataOmitted: Type.Optional(
+    Type.Boolean({ description: "True when data was left out because it is over 1 MiB." }),
+  ),
   truncated: Type.Optional(
     Type.Boolean({ description: "True when content is incomplete; read fullOutputPath." }),
   ),
@@ -57,7 +60,12 @@ const batchSchema = Type.Object({
 /** What codemode scripts receive: one item for a single request, a batch for `requests`. */
 export const axOutputSchema = Type.Union([itemSchema, batchSchema]);
 
-type StructuredOutput = { content: string; truncated: boolean; data?: JsonValue };
+type StructuredOutput = {
+  content: string;
+  truncated: boolean;
+  data?: JsonValue;
+  dataOmitted?: true;
+};
 
 export type AxStructuredItem = {
   operation: string;
@@ -68,6 +76,7 @@ export type AxStructuredItem = {
   diagnostic?: string;
   content?: string;
   data?: JsonValue;
+  dataOmitted?: true;
   truncated?: boolean;
   fullOutputPath?: string;
   pagination?: AxPaginationDetails;
@@ -79,24 +88,55 @@ export type AxStructuredBatch = Omit<Static<typeof batchSchema>, "items"> & {
   items: Array<AxStructuredItem & { index: number }>;
 };
 
+function sanitizeString(value: string): string {
+  return sanitizeUntrustedText(redactSensitiveText(value));
+}
+
+/** Sanitize keys too, numbering keys that become equal so that no entry is lost. */
+function sanitizeEntries(entries: Array<[string, JsonValue]>): Array<[string, JsonValue]> {
+  const used = new Set<string>();
+  const counts = new Map<string, number>();
+  return entries.map(([key, value]) => {
+    const base = sanitizeString(key);
+    let count = counts.get(base) ?? 1;
+    let unique = base;
+    while (used.has(unique)) {
+      count += 1;
+      unique = `${base} (${count})`;
+    }
+    counts.set(base, count);
+    used.add(unique);
+    return [unique, sanitizeJson(value)];
+  });
+}
+
 function sanitizeJson(value: JsonValue): JsonValue {
-  if (typeof value === "string") return sanitizeUntrustedText(redactSensitiveText(value));
+  if (typeof value === "string") return sanitizeString(value);
   if (value === null || typeof value !== "object") return value;
   if (Array.isArray(value)) return value.map(sanitizeJson);
-  return Object.fromEntries(
-    Object.entries(value).map(([key, entry]) => [sanitizeUntrustedText(key), sanitizeJson(entry)]),
-  );
+  return Object.fromEntries(sanitizeEntries(Object.entries(value)));
 }
 
 /** Parse only output that ax itself formats as JSON, never page text that looks like JSON. */
-function parseData(params: AxRequestParams, stdout: string): JsonValue | undefined {
-  if (params.operation !== "fetch" && !params.json && !params.jsonEnvelope) return undefined;
+function parseData(
+  params: AxRequestParams,
+  stdout: string,
+): Pick<StructuredOutput, "data" | "dataOmitted"> {
+  if (params.operation !== "fetch" && !params.json && !params.jsonEnvelope) return {};
+  // Redaction can shorten the text, so its size says nothing about the size of the data.
+  if (Buffer.byteLength(stdout, "utf8") > MAX_STRUCTURED_CONTENT_BYTES) {
+    return { dataOmitted: true };
+  }
   try {
     // Sanitize after parsing: redacting raw JSON text could break its syntax.
-    return sanitizeJson(JSON.parse(stdout));
+    const data = sanitizeJson(JSON.parse(stdout));
+    // Escaping control characters can make the sanitized data larger than its source.
+    return Buffer.byteLength(JSON.stringify(data), "utf8") > MAX_STRUCTURED_CONTENT_BYTES
+      ? { dataOmitted: true }
+      : { data };
   } catch {
     // Output that is not valid JSON is still available verbatim as content.
-    return undefined;
+    return {};
   }
 }
 
@@ -112,8 +152,7 @@ export function structureOutput(
     while ((bytes[end]! & 0xc0) === 0x80) end -= 1;
     return { content: bytes.toString("utf8", 0, end), truncated: true };
   }
-  const data = parseData(params, stdout);
-  return { content: safeOutput, truncated: false, ...(data === undefined ? {} : { data }) };
+  return { content: safeOutput, truncated: false, ...parseData(params, stdout) };
 }
 
 export function structureItem(

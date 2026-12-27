@@ -1,7 +1,10 @@
 import { execFileSync, spawnSync } from "node:child_process";
 import { mkdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { planPublication, verifyPublished } from "./publish-plan.mjs";
+import { planPublication, requireProvenance, verifyPublished } from "./publish-plan.mjs";
+
+// Published before trusted publishing worked. Never add a version here to get past a failure.
+const versionsWithoutProvenance = new Set(["@jhnsml/pi-ax@0.1.1", "@jhnsml/pi-bash-tools@0.1.1"]);
 
 const dryRun = process.argv.includes("--dry-run");
 if (!dryRun && process.env.CI !== "true") {
@@ -56,7 +59,8 @@ if (!dryRun) {
       stdio: "inherit",
     });
   }
-  for (const item of pending) {
+  // Include versions from earlier runs: a retry must not hide a failed verification.
+  for (const item of requireProvenance(packages, versionsWithoutProvenance)) {
     await verifyPublished(item, (spec) => npmView(spec, "dist.attestations"));
     console.log(`Verified ${item.name}@${item.version} with provenance.`);
   }

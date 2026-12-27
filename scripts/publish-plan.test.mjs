@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { parseVersions, planPublication, verifyPublished } from "./publish-plan.mjs";
+import {
+  parseVersions,
+  planPublication,
+  requireProvenance,
+  verifyPublished,
+} from "./publish-plan.mjs";
 
 const packages = [
   { name: "@scope/a", version: "0.1.1" },
@@ -79,4 +84,12 @@ test("fails when provenance never appears", async () => {
     }),
     /@scope\/a@0\.1\.1.*provenance/,
   );
+});
+
+test("requires provenance for every target version except listed legacy ones", () => {
+  const targets = [...packages, { name: "@scope/a", version: "0.2.0" }];
+  assert.deepEqual(requireProvenance(targets, new Set(["@scope/a@0.1.1"])), [
+    { name: "@scope/b", version: "0.1.1" },
+    { name: "@scope/a", version: "0.2.0" },
+  ]);
 });

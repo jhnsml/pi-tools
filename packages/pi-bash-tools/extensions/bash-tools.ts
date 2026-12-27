@@ -473,6 +473,8 @@ function makeSdTool(pi: ExtensionAPI) {
         emptyOutput: "(done)",
         unchangedOutput:
           "(no changes) The file is unchanged: find matched nothing, or replace equals the matched text.",
+        unverifiedOutput:
+          "(finished) Could not check whether the file changed. Read the file to confirm.",
       });
     },
   });

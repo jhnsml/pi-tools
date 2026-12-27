@@ -92,7 +92,7 @@ return { text: page.content, links: batch.items[0].data };
 
 - A single request resolves to one item. A batch resolves to `{ state, total, completed, failed, unfinished, items }`.
 - `content` holds the output as text, up to 1 MiB. It is not limited to the preview that the model sees. When `truncated` is true, read `fullOutputPath`.
-- `data` holds parsed output for `fetch`, `json`, and `jsonEnvelope` requests.
+- `data` holds parsed output for `fetch`, `json`, and `jsonEnvelope` requests, up to 1 MiB. Above that, `data` is absent and `dataOmitted` or `truncated` is true.
 - `pagination.nextOffset` is the next offset, or `null` when there are no more results.
 - A failed single request rejects. A failed batch item has `execution: "failed"` and an `error`.
 

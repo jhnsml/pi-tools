@@ -43,6 +43,11 @@ export function planPublication(packages, lookup) {
     .map(({ item }) => item);
 }
 
+/** Targets whose provenance must be checked, whether this run or an earlier one published them. */
+export function requireProvenance(packages, legacyVersions) {
+  return packages.filter(({ name, version }) => !legacyVersions.has(`${name}@${version}`));
+}
+
 /** Wait until the registry serves the exact version with provenance; new versions can lag. */
 export async function verifyPublished(
   { name, version },
@@ -55,6 +60,6 @@ export async function verifyPublished(
     if (attempt < attempts) await wait();
   }
   throw new Error(
-    `${name}@${version} was submitted, but the registry does not show it with provenance. Check npm before you retry.`,
+    `${name}@${version} is not visible in the registry with provenance. Check npm before you retry.`,
   );
 }
