@@ -4,7 +4,7 @@ A Pi package that exposes modern command-line utilities as typed tools, plus a `
 
 The package owns the Pi adapter layer—typed schemas, safe argv construction, cancellation, timeouts, bounded output, and prompt guidance—while each CLI remains the source of truth for its behavior.
 
-The development baseline is Pi 0.80.9; verification currently uses Pi 0.80.10 and TypeBox 1.x. Older Pi versions are not supported or tested. Host-provided packages retain wildcard optional peer dependencies, as recommended by [Pi's package documentation](https://github.com/earendil-works/pi-mono/blob/main/packages/coding-agent/docs/packages.md#dependencies); these ranges are not a claim of compatibility with every Pi version.
+The package needs Pi 1.0 or newer; verification currently uses Pi 1.12.0 and TypeBox 1.x. Older Pi versions are not supported or tested. Host-provided packages retain wildcard optional peer dependencies, as recommended by [Pi's package documentation](https://github.com/earendil-works/pi-mono/blob/main/packages/coding-agent/docs/packages.md#dependencies); these ranges are not a claim of compatibility with every Pi version.
 
 ## Install
 
@@ -35,6 +35,14 @@ pi install npm:@jhnsml/pi-bash-tools
 | `codebase_stats` | [`scc`](https://github.com/boyter/scc)                                                            | Analyze code size and approximate complexity      |
 | `/jump`          | [`zoxide`](https://github.com/ajeetdsouza/zoxide)                                                 | Switch a conversation fork to another directory   |
 
+### Tool loading
+
+Only `gh` is declared to the model at startup. The other tools are in the on-demand `cli_helpers` namespace, which keeps their definitions out of the prompt. To reach them, enable Pi's `codemode` or `tool_search` in `~/.pi/agent/settings.json`:
+
+```json
+{ "defaultTools": ["+codemode"] }
+```
+
 ### Jump between projects
 
 Run `/jump <query>` to find a directory with zoxide. After you confirm the destination, Pi forks the saved conversation and switches to the fork. The original conversation remains unchanged.
@@ -54,7 +62,7 @@ Pi validates tool inputs before execution and passes query expressions separatel
 
 ### Output
 
-Tool output is limited to 2,000 lines or 50 KB. Diagnostics appear before standard output. If the result is truncated, it includes the path to a file under Pi's agent data directory (`~/.pi/agent/tmp/pi-bash-tools/`, or the directory selected by `PI_CODING_AGENT_DIR`) containing the complete combined output.
+Tool output is limited to 2,000 lines or 50 KB. Diagnostics appear before standard output. `find_replace` returns `(done)` when it changed the file `(no changes)` when it did not, and `(finished)` when it could not check, for example because the path is not a regular file. If the result is truncated, it includes the path to a file under Pi's agent data directory (`~/.pi/agent/tmp/pi-bash-tools/`, or the directory selected by `PI_CODING_AGENT_DIR`) containing the complete combined output.
 
 ## Design
 
@@ -88,7 +96,7 @@ After installing the executables listed above, run the optional smoke suite:
 pnpm run test:smoke
 ```
 
-This suite invokes registered adapters against disposable fixtures, including leading-dash paths, query expressions, TOML parsing, and an in-place replacement. It runs `gh --version` without accessing GitHub. Missing executables produce explicit skips; installed but incompatible executables fail. It does not test `/jump` against your zoxide database or modify your sessions. The default deterministic suite remains independent of these executables.
+This suite invokes registered adapters against disposable fixtures, including leading-dash paths, query expressions, TOML parsing, and an in-place replacement. It runs `gh --version` without accessing GitHub. Missing executables produce explicit skips; installed but incompatible executables fail. Set `PI_BASH_TOOLS_REQUIRE_CLIS=1` to make missing executables fail too, as CI does. It does not test `/jump` against your zoxide database or modify your sessions. The default deterministic suite remains independent of these executables.
 
 ## Extension-loading smoke test
 

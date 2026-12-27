@@ -9,7 +9,7 @@ Each package is independently versioned and installable.
 
 ## Development
 
-The repository uses Node.js 24.20.0 for development and CI, supports Node.js `>=22.19.0` for the published packages, and pins the latest pnpm version used by the workspace in the root `package.json`.
+Development and CI use the Node.js version in [`.node-version`](./.node-version) and the pnpm version in the root [`package.json`](./package.json). The published packages support Node.js `>=22.19.0`; CI installs each packed package in a clean project on that version.
 
 ```bash
 pnpm install
@@ -17,6 +17,7 @@ pnpm check
 pnpm test
 pnpm test:coverage
 pnpm test:smoke
+pnpm test:packed
 pnpm pack:dry
 ```
 
@@ -40,4 +41,8 @@ pnpm changeset
 pnpm version-packages
 ```
 
-The release workflow uses GitHub Actions trusted publishing with npm provenance. Configure a trusted publisher for both npm packages before enabling publication. The old package repositories remain available as archives; new installations should use npm package names.
+The release workflow uses GitHub Actions trusted publishing with npm provenance. Configure a trusted publisher for both npm packages before enabling publication.
+
+Before it publishes anything, the publisher looks up the exact version of every package. It skips versions that exist and stops if a lookup fails. It then waits until npm shows each version with provenance. It repeats this check for versions that an earlier run published, so a retry can't hide a failed verification. A new package needs a manual first publication, because trusted publishing works only for packages that exist.
+
+The old package repositories remain available as archives; new installations should use npm package names.

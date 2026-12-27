@@ -1,5 +1,6 @@
 import type { Static } from "typebox";
 import type { axRequestSchema, axSchema } from "./argv.js";
+import type { AxStructuredBatch, AxStructuredItem } from "./structured.js";
 
 export const OPERATIONS = [
   "fetch",
@@ -33,6 +34,8 @@ export type AxExecResult = {
   stderr: string;
   code: number;
   killed: boolean;
+  /** Set by Pi when output passed its capture limit; the output is then incomplete. */
+  truncated?: boolean;
 };
 
 export type AxExecOptions = {
@@ -140,11 +143,13 @@ export type AxBatchProgressDetails = {
 export type AxToolResult = {
   content: Array<{ type: "text"; text: string }>;
   details: AxDetails;
+  structuredContent: AxStructuredItem;
 };
 
 export type AxBatchToolResult = {
   content: Array<{ type: "text"; text: string }>;
   details: AxBatchDetails;
+  structuredContent: AxStructuredBatch;
 };
 
 export type AxResult = AxToolResult | AxBatchToolResult;

@@ -11,10 +11,12 @@
   "scripts": {
     "check": "pnpm typecheck:anti-slop && pnpm --filter './packages/*' run check",
     "typecheck": "pnpm typecheck:anti-slop && pnpm --filter './packages/*' run typecheck",
-    "test": "pnpm test:anti-slop && pnpm --filter './packages/*' run test",
+    "test": "pnpm test:anti-slop && pnpm test:scripts && pnpm --filter './packages/*' run test",
     "test:coverage": "pnpm --filter './packages/*' run test:coverage",
     "test:smoke": "pnpm --filter @jhnsml/pi-bash-tools run test:smoke",
     "test:anti-slop": "node scripts/test-anti-slop.mjs",
+    "test:scripts": "node --test \"scripts/*.test.mjs\"",
+    "test:packed": "node scripts/test-packed.mjs",
     "typecheck:anti-slop": "tsc --noEmit -p tools/oxlint/anti-slop/tsconfig.json",
     "pack:dry": "pnpm --filter @jhnsml/pi-ax run pack:dry && pnpm --filter @jhnsml/pi-bash-tools run pack:dry",
     "prepare": "vp config --no-agent",

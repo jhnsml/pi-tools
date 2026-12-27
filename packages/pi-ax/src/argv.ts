@@ -49,12 +49,17 @@ function describeField(field: OperationField, description: string): string {
   return `${description} ${"required" in rule && rule.required ? "Required" : "Valid"} for: ${rule.operations.join(", ")}.`;
 }
 
+// StringEnum returns Pi's own schema type; restore the TypeBox type for inference.
+function operationSchema(description: string) {
+  return Type.Unsafe<Operation>(StringEnum(OPERATIONS, { description }));
+}
+
 // Keep a flat, provider-compatible schema; runtime validation enforces the
 // conditional requirements described from FIELD_RULES above.
 export const axRequestSchema = Type.Object(
   {
     source: Type.String({ description: "HTTP(S) URL or an existing regular local file path." }),
-    operation: StringEnum(OPERATIONS, { description: "Read-only ax operation to perform." }),
+    operation: operationSchema("Read-only ax operation to perform."),
     selector: Type.Optional(
       Type.String({ description: describeField("selector", "CSS selector.") }),
     ),
@@ -149,10 +154,9 @@ export const axSchema = Type.Object(
       }),
     ),
     operation: Type.Optional(
-      StringEnum(OPERATIONS, {
-        description:
-          "Read-only ax operation for a single request. Required with source; omit when requests is used.",
-      }),
+      operationSchema(
+        "Read-only ax operation for a single request. Required with source; omit when requests is used.",
+      ),
     ),
     ...optionalRequestFields,
     requests: Type.Optional(
