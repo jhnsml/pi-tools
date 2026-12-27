@@ -234,7 +234,7 @@ describe("bash-tools extension", () => {
         options: { cwd: tmpdir(), signal, timeout: 10_000 },
       },
       {
-        command: "sg",
+        command: "ast-grep",
         args: ["run", "--pattern", "console.log($MSG)", "--color=never", "--lang", "ts", "src"],
         options: { cwd: tmpdir(), signal, timeout: 15_000 },
       },
@@ -275,7 +275,7 @@ describe("bash-tools extension", () => {
         args: ["--plain", "--color=never", "--number", "--line-range", "4:", "README.md"],
       },
       { command: "eza", args: ["--color=never", "--icons=never"] },
-      { command: "sg", args: ["run", "--pattern", "return $VALUE", "--color=never"] },
+      { command: "ast-grep", args: ["run", "--pattern", "return $VALUE", "--color=never"] },
       { command: "difft", args: ["--color=never", "a", "b"] },
       { command: "scc", args: ["--ci", "--no-cocomo"] },
     ]);

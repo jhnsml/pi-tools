@@ -14,6 +14,8 @@ The package needs Pi 1.0 or newer; verification currently uses Pi 1.12.0 and Typ
 brew install bat eza ast-grep jq yq difftastic gh sd scc zoxide
 ```
 
+`ast_search` requires the `ast-grep` executable on your `PATH`. If you only have the deprecated `sg` alias, update your installation and verify it with `ast-grep --version`.
+
 Then install the published Pi package from npm:
 
 ```bash
@@ -22,18 +24,18 @@ pi install npm:@jhnsml/pi-bash-tools
 
 ## Tools
 
-| Pi interface     | CLI project                                                                                       | Purpose                                           |
-| ---------------- | ------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
-| `read_file`      | [`bat`](https://github.com/sharkdp/bat)                                                           | Read files with line numbers and optional ranges  |
-| `list_dir`       | [`eza`](https://eza.rocks/) ([source](https://github.com/eza-community/eza))                      | List directories, metadata, trees, and Git status |
-| `ast_search`     | [`sg` (`ast-grep`)](https://ast-grep.github.io/) ([source](https://github.com/ast-grep/ast-grep)) | Search source code with structural patterns       |
-| `json_query`     | [`jq`](https://jqlang.org/) ([source](https://github.com/jqlang/jq))                              | Query JSON files or inline JSON                   |
-| `yaml_query`     | [`yq`](https://mikefarah.gitbook.io/yq/) ([source](https://github.com/mikefarah/yq))              | Query YAML, TOML, or JSON files and inline data   |
-| `diff_files`     | [`difft`](https://difftastic.wilfred.me.uk/) ([source](https://github.com/Wilfred/difftastic))    | Compare files with a syntax-aware diff            |
-| `gh`             | [`gh`](https://cli.github.com/) ([source](https://github.com/cli/cli))                            | Run GitHub CLI subcommands with typed tool input  |
-| `find_replace`   | [`sd`](https://github.com/chmln/sd)                                                               | Replace text in a file                            |
-| `codebase_stats` | [`scc`](https://github.com/boyter/scc)                                                            | Analyze code size and approximate complexity      |
-| `/jump`          | [`zoxide`](https://github.com/ajeetdsouza/zoxide)                                                 | Switch a conversation fork to another directory   |
+| Pi interface     | CLI project                                                                                    | Purpose                                           |
+| ---------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| `read_file`      | [`bat`](https://github.com/sharkdp/bat)                                                        | Read files with line numbers and optional ranges  |
+| `list_dir`       | [`eza`](https://eza.rocks/) ([source](https://github.com/eza-community/eza))                   | List directories, metadata, trees, and Git status |
+| `ast_search`     | [`ast-grep`](https://ast-grep.github.io/) ([source](https://github.com/ast-grep/ast-grep))     | Search source code with structural patterns       |
+| `json_query`     | [`jq`](https://jqlang.org/) ([source](https://github.com/jqlang/jq))                           | Query JSON files or inline JSON                   |
+| `yaml_query`     | [`yq`](https://mikefarah.gitbook.io/yq/) ([source](https://github.com/mikefarah/yq))           | Query YAML, TOML, or JSON files and inline data   |
+| `diff_files`     | [`difft`](https://difftastic.wilfred.me.uk/) ([source](https://github.com/Wilfred/difftastic)) | Compare files with a syntax-aware diff            |
+| `gh`             | [`gh`](https://cli.github.com/) ([source](https://github.com/cli/cli))                         | Run GitHub CLI subcommands with typed tool input  |
+| `find_replace`   | [`sd`](https://github.com/chmln/sd)                                                            | Replace text in a file                            |
+| `codebase_stats` | [`scc`](https://github.com/boyter/scc)                                                         | Analyze code size and approximate complexity      |
+| `/jump`          | [`zoxide`](https://github.com/ajeetdsouza/zoxide)                                              | Switch a conversation fork to another directory   |
 
 ### Tool loading
 

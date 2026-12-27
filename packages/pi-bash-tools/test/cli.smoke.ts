@@ -29,7 +29,6 @@ type SmokeCase = {
   tool: string;
   input: Record<string, unknown>;
   expected: string;
-  versionMarker?: string;
 };
 
 const cases: SmokeCase[] = [
@@ -46,11 +45,16 @@ const cases: SmokeCase[] = [
     expected: "--help.ts",
   },
   {
-    cli: "sg",
+    cli: "ast-grep",
     tool: "ast_search",
     input: { path: "--help.ts", pattern: "console.log($A)", lang: "ts" },
     expected: "console.log",
-    versionMarker: "ast-grep",
+  },
+  {
+    cli: "ast-grep",
+    tool: "ast_search",
+    input: { path: "--help.ts", pattern: "absent()", lang: "ts" },
+    expected: "(no matches)",
   },
   {
     cli: "jq",
@@ -102,7 +106,7 @@ const cases: SmokeCase[] = [
 // CI sets this so a missing executable fails the suite instead of quietly shrinking it.
 const requireClis = process.env.PI_BASH_TOOLS_REQUIRE_CLIS === "1";
 
-it.for(cases)("$tool: $input", async ({ cli, tool, input, expected, versionMarker }, context) => {
+it.for(cases)("$tool: $input", async ({ cli, tool, input, expected }, context) => {
   const unavailable = (reason: string) => {
     if (requireClis) throw new Error(reason);
     context.skip(reason);
@@ -116,9 +120,7 @@ it.for(cases)("$tool: $input", async ({ cli, tool, input, expected, versionMarke
     }
     throw error;
   }
-  if (versionMarker && !`${version.stdout}\n${version.stderr}`.includes(versionMarker)) {
-    unavailable(`${cli} is not the expected executable`);
-  }
+  if (cli === "ast-grep") expect(version.stdout).toMatch(/^ast-grep /);
   const cwd = await mkdtemp(join(tmpdir(), "pi-bash-tools-smoke-"));
   try {
     await Promise.all([
@@ -145,6 +147,7 @@ it.for(cases)("$tool: $input", async ({ cli, tool, input, expected, versionMarke
       .map((block) => block.text)
       .join("\n");
     expect(text).toContain(expected);
+    if (tool === "ast_search") expect(text).not.toContain("[stderr]");
     if (expected === "(done)") {
       expect(await readFile(join(cwd, "--help.ts"), "utf8")).toContain("--after");
     }
