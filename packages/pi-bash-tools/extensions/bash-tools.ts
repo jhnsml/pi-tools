@@ -142,10 +142,22 @@ function splitShellArgs(input: string) {
   return args;
 }
 
+// Most sessions need few of these tools, so their declarations stay out of the prompt.
+// Codemode scripts and Pi's tool_search can still reach them.
+const onDemand = {
+  exposure: "deferred" as const,
+  namespace: {
+    name: "cli_helpers",
+    description:
+      "Numbered file reads, directory listings, AST search, JSON/YAML/TOML queries, structural diffs, find and replace, and code statistics.",
+  },
+};
+
 // ── tool factories (need pi.exec via closure) ─────────────────────────────────
 
 function makeReadFileTool(pi: ExtensionAPI) {
   return defineTool({
+    ...onDemand,
     name: "read_file",
     label: "Read File (bat)",
     description:
@@ -180,6 +192,7 @@ function makeReadFileTool(pi: ExtensionAPI) {
 
 function makeListDirTool(pi: ExtensionAPI) {
   return defineTool({
+    ...onDemand,
     name: "list_dir",
     label: "List Directory (eza)",
     description:
@@ -215,6 +228,7 @@ function makeListDirTool(pi: ExtensionAPI) {
 
 function makeAstSearchTool(pi: ExtensionAPI) {
   return defineTool({
+    ...onDemand,
     name: "ast_search",
     label: "AST Search (ast-grep)",
     description:
@@ -263,6 +277,7 @@ function makeAstSearchTool(pi: ExtensionAPI) {
 
 function makeJsonQueryTool(pi: ExtensionAPI) {
   return defineTool({
+    ...onDemand,
     name: "json_query",
     label: "JSON Query (jq)",
     description:
@@ -301,6 +316,7 @@ function makeJsonQueryTool(pi: ExtensionAPI) {
 
 function makeYamlQueryTool(pi: ExtensionAPI) {
   return defineTool({
+    ...onDemand,
     name: "yaml_query",
     label: "YAML/TOML Query (yq)",
     description:
@@ -346,6 +362,7 @@ function makeYamlQueryTool(pi: ExtensionAPI) {
 
 function makeDiffTool(pi: ExtensionAPI) {
   return defineTool({
+    ...onDemand,
     name: "diff_files",
     label: "Structural Diff (difft)",
     description:
@@ -424,12 +441,13 @@ function makeGhTool(pi: ExtensionAPI) {
 
 function makeSdTool(pi: ExtensionAPI) {
   return defineTool({
+    ...onDemand,
     name: "find_replace",
     label: "Find and Replace (sd)",
     description:
       "Find and replace text in files using sd, a modern sed replacement. " +
       "Supports regex or literal patterns. Safer to construct than sed — no escaping pitfalls. " +
-      "Edits files in place. Use ast_search to locate sites first, then this to apply changes.",
+      "Edits files in place and reports when nothing changed. Use ast_search to locate sites first, then this to apply changes.",
     parameters: Type.Object({
       find: Type.String({ description: "Pattern to find (regex by default)" }),
       replace: Type.String({
@@ -453,6 +471,8 @@ function makeSdTool(pi: ExtensionAPI) {
         timeout: 10000,
         mutationPath: params.path,
         emptyOutput: "(done)",
+        unchangedOutput:
+          "(no changes) The file is unchanged: find matched nothing, or replace equals the matched text.",
       });
     },
   });
@@ -460,6 +480,7 @@ function makeSdTool(pi: ExtensionAPI) {
 
 function makeCodebaseStatsTool(pi: ExtensionAPI) {
   return defineTool({
+    ...onDemand,
     name: "codebase_stats",
     label: "Codebase Stats (scc)",
     description:

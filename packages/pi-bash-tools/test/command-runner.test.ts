@@ -25,7 +25,7 @@ function deferred() {
 }
 
 function result(stdout = "ok", stderr = "", code = 0) {
-  return { stdout, stderr, code, killed: false };
+  return { stdout, stderr, code, killed: false, truncated: false };
 }
 const outputDirectory = mkdtempSync(join(tmpdir(), "pi-bash-tools-output-test-"));
 const options = { cwd: tmpdir(), timeout: 10000, tempDir: outputDirectory };
@@ -43,6 +43,13 @@ function savedOutput(path: string | undefined) {
 }
 
 describe("command runner", () => {
+  it("reports output past Pi's capture limit instead of a timeout", async () => {
+    const exec = vi
+      .fn<ExtensionAPI["exec"]>()
+      .mockResolvedValue({ ...result(), killed: true, truncated: true, code: 143 });
+    await expect(runCommand({ exec }, "gh", [], options)).rejects.toThrow("capture limit");
+  });
+
   it("forwards argv and execution controls without invoking a shell", async () => {
     const exec = vi.fn<ExtensionAPI["exec"]>().mockResolvedValue(result("stats"));
     const signal = new AbortController().signal;

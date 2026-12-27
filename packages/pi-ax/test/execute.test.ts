@@ -291,6 +291,16 @@ describe("executeAx", () => {
     ).rejects.toThrow(/cancelled/);
   });
 
+  it("reports output past Pi's capture limit instead of a timeout", async () => {
+    await expect(
+      executeAx(
+        fakeExec({ killed: true, truncated: true, code: 143 }),
+        { source: urlSource, operation: "fetch" },
+        context,
+      ),
+    ).rejects.toThrow(/exceeded Pi's capture limit/);
+  });
+
   it("describes an empty response without inventing content", async () => {
     const result = await executeAx(
       fakeExec({ stdout: "" }),

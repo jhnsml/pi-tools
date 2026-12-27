@@ -117,7 +117,7 @@ const expectedToolNames = [
 ];
 
 function result(stdout = "ok", stderr = "", code = 0): ExecResult {
-  return { stdout, stderr, code, killed: false };
+  return { stdout, stderr, code, killed: false, truncated: false };
 }
 
 function createHarness(
@@ -163,6 +163,34 @@ describe("bash-tools extension", () => {
     expect(commands.get("jump")?.description).toContain("zoxide");
     expect(tools.get("ast_search")?.promptSnippet).toContain("structural AST");
     expect(tools.get("ast_search")?.promptGuidelines).toHaveLength(2);
+  });
+
+  it("keeps only gh declared and loads the other tools on demand", () => {
+    const { tools } = createHarness();
+
+    for (const [name, tool] of tools) {
+      expect(tool.exposure ?? "direct").toBe(name === "gh" ? "direct" : "deferred");
+      expect(tool.namespace?.name).toBe(name === "gh" ? undefined : "cli_helpers");
+    }
+  });
+
+  it("reports whether find_replace changed the file", async () => {
+    const cwd = tempDirectory("pi-bash-tools-replace-");
+    const path = join(cwd, "file.txt");
+    writeFileSync(path, "before");
+    let edit = true;
+    const { run } = createHarness(() => {
+      if (edit) writeFileSync(path, "after");
+      return result("");
+    });
+    const input = { find: "before", replace: "after", path: "file.txt" };
+
+    expect((await run("find_replace", input, cwd)).content).toEqual([
+      { type: "text", text: "(done)" },
+    ]);
+    edit = false;
+    const unchanged = (await run("find_replace", input, cwd)).content[0];
+    expect(unchanged?.type === "text" && unchanged.text).toContain("(no changes)");
   });
 
   it("constructs argv for file, directory, search, diff, and stats tools", async () => {

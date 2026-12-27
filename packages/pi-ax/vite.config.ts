@@ -29,6 +29,7 @@ export default defineConfig({
           "src/continuation.ts",
           "src/execute.ts",
           "src/outcome.ts",
+          "src/structured.ts",
           "extensions/ax.ts",
         ],
         rules: {

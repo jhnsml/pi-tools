@@ -2,6 +2,7 @@ import { keyText, type ExtensionAPI, type Theme } from "@earendil-works/pi-codin
 import { Text, truncateToWidth, visibleWidth, type Component } from "@earendil-works/pi-tui";
 import { axSchema, prepareAxArguments } from "../src/argv.js";
 import { executeAx } from "../src/execute.js";
+import { axOutputSchema } from "../src/structured.js";
 import { boundedSourceLabel, redactSensitiveText, sanitizeUntrustedText } from "../src/policy.js";
 import type {
   AxBatchDetails,
@@ -334,6 +335,7 @@ export default function (pi: ExtensionAPI): void {
       "ax is read-only in this integration; do not use it for writes or mutating HTTP requests.",
     ],
     parameters: axSchema,
+    outputSchema: axOutputSchema,
     prepareArguments: prepareAxArguments,
     async execute(_toolCallId, params, signal, onUpdate, ctx) {
       return executeAx(execAx, params, {

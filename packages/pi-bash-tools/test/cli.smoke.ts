@@ -19,6 +19,7 @@ const exec: ExtensionAPI["exec"] = (command, args, options) =>
         stderr,
         code: typeof error?.code === "number" ? error.code : 0,
         killed: error?.killed ?? false,
+        truncated: false,
       });
     });
   });
@@ -84,6 +85,12 @@ const cases: SmokeCase[] = [
     expected: "(done)",
   },
   {
+    cli: "sd",
+    tool: "find_replace",
+    input: { path: "--help.ts", find: "-absent", replace: "--after", literal: true },
+    expected: "(no changes)",
+  },
+  {
     cli: "scc",
     tool: "codebase_stats",
     input: { path: "--help.ts", sort: "complexity", by_file: true },
@@ -92,18 +99,25 @@ const cases: SmokeCase[] = [
   { cli: "gh", tool: "gh", input: { args: "--version" }, expected: "gh version" },
 ];
 
+// CI sets this so a missing executable fails the suite instead of quietly shrinking it.
+const requireClis = process.env.PI_BASH_TOOLS_REQUIRE_CLIS === "1";
+
 it.for(cases)("$tool: $input", async ({ cli, tool, input, expected, versionMarker }, context) => {
+  const unavailable = (reason: string) => {
+    if (requireClis) throw new Error(reason);
+    context.skip(reason);
+  };
   let version: Awaited<ReturnType<ExtensionAPI["exec"]>>;
   try {
     version = await exec(cli, ["--version"], { timeout: 5000 });
   } catch (error) {
     if (error instanceof Error && "code" in error && error.code === "ENOENT") {
-      context.skip(`${cli} is not installed`);
+      unavailable(`${cli} is not installed`);
     }
     throw error;
   }
   if (versionMarker && !`${version.stdout}\n${version.stderr}`.includes(versionMarker)) {
-    context.skip(`${cli} is not the expected executable`);
+    unavailable(`${cli} is not the expected executable`);
   }
   const cwd = await mkdtemp(join(tmpdir(), "pi-bash-tools-smoke-"));
   try {
@@ -131,7 +145,9 @@ it.for(cases)("$tool: $input", async ({ cli, tool, input, expected, versionMarke
       .map((block) => block.text)
       .join("\n");
     expect(text).toContain(expected);
-    if (cli === "sd") expect(await readFile(join(cwd, "--help.ts"), "utf8")).toContain("--after");
+    if (expected === "(done)") {
+      expect(await readFile(join(cwd, "--help.ts"), "utf8")).toContain("--after");
+    }
   } finally {
     await rm(cwd, { recursive: true, force: true });
   }

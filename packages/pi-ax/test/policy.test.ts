@@ -33,6 +33,9 @@ describe("source policy", () => {
       "http://169.254.169.254/latest/meta-data",
       "http://metadata.google.internal/",
       "http://[::ffff:169.254.169.254]/",
+      "http://[fd00:ec2::254]/latest/meta-data",
+      "http://[fd00:0ec2:0:0:0:0:0:254]/latest/meta-data",
+      "http://[fd20:ce::254]/computeMetadata/v1/",
       "https://example.com/?token=secret",
       "https://example.com/?access_token=secret",
       "https://example.com/?client_secret=secret",
@@ -43,6 +46,12 @@ describe("source policy", () => {
       "missing-file.html",
     ]) {
       expect(() => validateSource(source, tmpdir())).toThrow(AxPolicyError);
+    }
+  });
+
+  it("allows localhost and private network sources", () => {
+    for (const source of ["http://localhost:3000/", "http://127.0.0.1/", "http://192.168.1.10/"]) {
+      expect(validateSource(source, tmpdir()).kind).toBe("url");
     }
   });
 

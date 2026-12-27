@@ -36,6 +36,8 @@ const SENSITIVE_QUERY_KEYS = new Set([
 const METADATA_HOSTS = new Set([
   "169.254.169.254",
   "100.100.100.200",
+  "fd00:ec2::254",
+  "fd20:ce::254",
   "metadata.google.internal",
   "metadata.goog",
 ]);

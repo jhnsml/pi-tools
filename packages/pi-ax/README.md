@@ -8,7 +8,7 @@ Operation-specific field rules live in `src/argv.ts`, alongside the flat tool sc
 
 ## Install
 
-`@jhnsml/pi-ax` does not bundle the `ax` executable. Install [`ax` v0.1.23 or newer](https://github.com/yusukebe/ax/releases) and make sure it is available on `PATH`, then install the Pi package:
+`@jhnsml/pi-ax` does not bundle the `ax` executable. Install [`ax` v0.1.23 or newer](https://github.com/yusukebe/ax/releases) and make sure it is available on `PATH`, then install the Pi package. It needs Pi 1.0 or newer:
 
 ```bash
 ax --version
@@ -70,9 +70,41 @@ Use either one request or a `requests` array of 1–10 complete requests. Batche
 - Press <kbd>Ctrl</kbd>+<kbd>O</kbd>, or your configured `app.tools.expand` shortcut, to expand the bounded preview.
 - HTTP error responses are reported as received responses; process failures still throw. Adapter metadata is kept separate from untrusted fetched content.
 
+### Codemode scripts
+
+In Pi's `codemode` scripts, `tools.ax()` resolves to an object, not text:
+
+```js
+const page = await tools.ax({ source: "https://example.com", operation: "markdown" });
+const batch = await tools.ax({
+  requests: [
+    {
+      source: "https://example.com",
+      operation: "row",
+      selector: "a",
+      row: "href=@href",
+      json: true,
+    },
+  ],
+});
+return { text: page.content, links: batch.items[0].data };
+```
+
+- A single request resolves to one item. A batch resolves to `{ state, total, completed, failed, unfinished, items }`.
+- `content` holds the output as text, up to 1 MiB. It is not limited to the preview that the model sees. When `truncated` is true, read `fullOutputPath`.
+- `data` holds parsed output for `fetch`, `json`, and `jsonEnvelope` requests.
+- `pagination.nextOffset` is the next offset, or `null` when there are no more results.
+- A failed single request rejects. A failed batch item has `execution: "failed"` and an `error`.
+
+`content` and `data` are untrusted.
+
 ### Safety and routing
 
-`@jhnsml/pi-ax` is read-only. It doesn't expose mutating methods, request bodies, credentials, stdin, insecure TLS, output files, or arbitrary shell commands. It allows only public headers and blocks known metadata endpoints, although hostname checks can't fully prevent DNS rebinding.
+`@jhnsml/pi-ax` is read-only. It doesn't expose mutating methods, request bodies, credentials, stdin, insecure TLS, output files, or arbitrary shell commands. It allows only public headers.
+
+It blocks known cloud metadata addresses in the source URL. This check has limits: `ax` follows redirects, and the redirect target isn't checked. DNS rebinding can also bypass it. On a cloud VM, block the metadata service at the network level.
+
+Localhost and private network addresses are allowed, so that you can read local development servers.
 
 Use `ax` for static pages, documentation, local files, and structured extraction. Use:
 
