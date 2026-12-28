@@ -232,7 +232,7 @@ function makeAstSearchTool(pi: ExtensionAPI) {
     name: "ast_search",
     label: "AST Search (ast-grep)",
     description:
-      "Search code using structural AST patterns with ast-grep (sg). " +
+      "Search code using structural AST patterns with ast-grep. " +
       "Output is truncated to 2000 lines or 50KB. " +
       "Use for syntax-shaped queries, not bare identifiers/properties (use bash with rg for those). " +
       "Metavariables: $VAR matches a single AST node, $$$VAR matches zero or more nodes. " +
@@ -264,7 +264,7 @@ function makeAstSearchTool(pi: ExtensionAPI) {
       if (params.lang) args.push("--lang", params.lang);
       if (params.path) args.push(fileOperand(params.path));
 
-      return runCommand(pi, "sg", args, {
+      return runCommand(pi, "ast-grep", args, {
         cwd: ctx.cwd,
         signal,
         timeout: 15000,

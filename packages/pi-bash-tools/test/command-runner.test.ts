@@ -105,7 +105,7 @@ describe("command runner", () => {
 
   it("accepts configured exit codes and empty-output text", async () => {
     const exec = vi.fn<ExtensionAPI["exec"]>().mockResolvedValue(result("", "", 1));
-    const output = await runCommand({ exec }, "sg", [], {
+    const output = await runCommand({ exec }, "ast-grep", [], {
       ...options,
       okCodes: [0, 1],
       emptyOutput: "(no matches)",
