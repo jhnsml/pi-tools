@@ -1,5 +1,11 @@
 # @jhnsml/pi-bash-tools
 
+## 0.3.0
+
+### Minor Changes
+
+- a319993: **Breaking change:** `ast_search` now runs `ast-grep` instead of the deprecated `sg` alias. If only `sg` is available, install or update ast-grep and check that `ast-grep --version` works on your PATH.
+
 ## 0.2.0
 
 ### Minor Changes
